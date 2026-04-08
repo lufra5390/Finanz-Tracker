@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finanz-Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #181818;
+    --surface2: #212121;
+    --border: #2a2a2a;
+    --border2: #333;
+    --text: #f0ede8;
+    --text2: #8a8580;
+    --text3: #555;
+    --green: #4ade80;
+    --green-dim: #1a3d28;
+    --red: #f87171;
+    --red-dim: #3d1a1a;
+    --amber: #fbbf24;
+    --amber-dim: #3d2e0a;
+    --accent: #f0ede8;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; min-height: 100vh; }
+
+  .app { max-width: 680px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* Header */
+  .header { margin-bottom: 2.5rem; }
+  .header h1 { font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--text3); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .header-row { display: flex; align-items: baseline; justify-content: space-between; }
+  .month-label { font-family: var(--mono); font-size: 22px; font-weight: 500; color: var(--text); }
+  .month-nav { display: flex; gap: 4px; }
+  .month-nav button { background: none; border: 0.5px solid var(--border2); color: var(--text2); font-family: var(--mono); font-size: 12px; padding: 4px 10px; cursor: pointer; border-radius: 4px; }
+  .month-nav button:hover { border-color: var(--text2); color: var(--text); }
+
+  /* Budget input */
+  .budget-block { margin-bottom: 2rem; }
+  .budget-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; color: var(--text3); text-transform: uppercase; margin-bottom: 0.5rem; }
+  .budget-input-row { display: flex; align-items: center; gap: 0; border: 0.5px solid var(--border2); border-radius: 6px; overflow: hidden; background: var(--surface); }
+  .budget-input-row .currency { padding: 10px 14px; font-family: var(--mono); color: var(--text2); font-size: 16px; border-right: 0.5px solid var(--border2); }
+  .budget-input-row input { background: none; border: none; outline: none; color: var(--text); font-family: var(--mono); font-size: 20px; font-weight: 500; padding: 10px 14px; flex: 1; width: 100%; }
+  .budget-input-row input::placeholder { color: var(--text3); }
+  .budget-saved { font-family: var(--mono); font-size: 11px; color: var(--green); margin-top: 6px; opacity: 0; transition: opacity 0.3s; }
+  .budget-saved.show { opacity: 1; }
+
+  /* Stats row */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 2rem; }
+  .stat { background: var(--surface); border: 0.5px solid var(--border); border-radius: 8px; padding: 1rem; }
+  .stat-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; color: var(--text3); text-transform: uppercase; margin-bottom: 6px; }
+  .stat-value { font-family: var(--mono); font-size: 20px; font-weight: 500; }
+  .stat-value.green { color: var(--green); }
+  .stat-value.red { color: var(--red); }
+  .stat-value.neutral { color: var(--text); }
+
+  /* Progress */
+  .progress-block { margin-bottom: 2rem; }
+  .progress-meta { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--text2); margin-bottom: 8px; }
+  .progress-track { height: 3px; background: var(--border2); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--green); border-radius: 2px; transition: width 0.4s cubic-bezier(.4,0,.2,1), background 0.3s; }
+  .progress-fill.over { background: var(--red); }
+
+  /* Divider */
+  .divider { border: none; border-top: 0.5px solid var(--border); margin: 1.5rem 0; }
+
+  /* Add form */
+  .add-form { margin-bottom: 2rem; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .form-full { margin-bottom: 10px; }
+  .field-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; color: var(--text3); text-transform: uppercase; margin-bottom: 5px; }
+  input[type=text], input[type=number], input[type=date], select {
+    width: 100%; background: var(--surface); border: 0.5px solid var(--border2); border-radius: 6px;
+    color: var(--text); font-family: var(--mono); font-size: 13px; padding: 9px 12px; outline: none;
+    -webkit-appearance: none; appearance: none;
+  }
+  input[type=text]:focus, input[type=number]:focus, input[type=date]:focus, select:focus {
+    border-color: var(--text2);
+  }
+  select option { background: var(--surface2); }
+  input[type=date]::-webkit-calendar-picker-indicator { filter: invert(0.5); cursor: pointer; }
+
+  .add-btn {
+    width: 100%; padding: 11px; background: var(--text); color: var(--bg);
+    border: none; border-radius: 6px; font-family: var(--mono); font-size: 12px;
+    font-weight: 500; letter-spacing: 0.05em; cursor: pointer; transition: opacity 0.2s;
+  }
+  .add-btn:hover { opacity: 0.85; }
+  .add-btn:active { transform: scale(0.99); }
+  .add-msg { font-family: var(--mono); font-size: 11px; text-align: center; margin-top: 8px; min-height: 16px; }
+
+  /* Category breakdown */
+  .section-title { font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; color: var(--text3); text-transform: uppercase; margin-bottom: 1rem; }
+
+  .cat-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .cat-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .cat-name { font-size: 13px; color: var(--text2); flex: 1; }
+  .cat-bar-track { flex: 2; height: 2px; background: var(--border2); border-radius: 1px; overflow: hidden; }
+  .cat-bar-fill { height: 100%; border-radius: 1px; transition: width 0.4s; }
+  .cat-amount { font-family: var(--mono); font-size: 12px; color: var(--text); min-width: 70px; text-align: right; }
+
+  /* Purchase list */
+  .purchase-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .purchase-item:last-child { border-bottom: none; }
+  .p-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .p-info { flex: 1; min-width: 0; }
+  .p-name { font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p-meta { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-top: 2px; }
+  .p-amount { font-family: var(--mono); font-size: 13px; color: var(--red); flex-shrink: 0; }
+  .p-del { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 16px; padding: 0 4px; flex-shrink: 0; }
+  .p-del:hover { color: var(--red); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 6px; margin-bottom: 1.5rem; }
+  .tab { background: none; border: 0.5px solid var(--border); color: var(--text2); font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; padding: 6px 14px; cursor: pointer; border-radius: 4px; }
+  .tab.active { border-color: var(--text2); color: var(--text); }
+  .tab:hover:not(.active) { border-color: var(--border2); }
+
+  /* Month summary cards */
+  .month-summary { background: var(--surface); border: 0.5px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 10px; }
+  .ms-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .ms-name { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--text); }
+  .ms-total { font-family: var(--mono); font-size: 16px; color: var(--red); }
+  .ms-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+  .ms-badge { font-size: 10px; padding: 2px 8px; border-radius: 3px; }
+  .ms-badge.ok { background: var(--green-dim); color: var(--green); }
+  .ms-badge.over { background: var(--red-dim); color: var(--red); }
+
+  .empty { text-align: center; color: var(--text3); font-family: var(--mono); font-size: 11px; padding: 2rem 0; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <h1>Finanz-Tracker</h1>
+    <div class="header-row">
+      <div class="month-label" id="month-display">—</div>
+      <div class="month-nav">
+        <button onclick="changeMonth(-1)">←</button>
+        <button onclick="changeMonth(0)">heute</button>
+        <button onclick="changeMonth(1)">→</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Budget -->
+  <div class="budget-block">
+    <div class="budget-label">Verfügbares Budget</div>
+    <div class="budget-input-row">
+      <span class="currency">€</span>
+      <input type="number" id="budget-input" placeholder="0.00" step="0.01" min="0" oninput="onBudgetInput()" onblur="saveBudget()" />
+    </div>
+    <div class="budget-saved" id="budget-saved">gespeichert</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Ausgegeben</div>
+      <div class="stat-value red" id="s-spent">€0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Verbleibend</div>
+      <div class="stat-value" id="s-rem">€0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Käufe</div>
+      <div class="stat-value neutral" id="s-count">0</div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-block">
+    <div class="progress-meta">
+      <span id="prog-pct">0% verbraucht</span>
+      <span id="prog-right"></span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('add')">+ Kauf</button>
+    <button class="tab" onclick="showTab('list')">Liste</button>
+    <button class="tab" onclick="showTab('cats')">Kategorien</button>
+    <button class="tab" onclick="showTab('months')">Monate</button>
+  </div>
+
+  <!-- ADD -->
+  <div id="tab-add">
+    <div class="add-form">
+      <div class="form-full">
+        <div class="field-label">Beschreibung</div>
+        <input type="text" id="p-name" placeholder="z.B. Supermarkt Rewe" />
+      </div>
+      <div class="form-grid">
+        <div>
+          <div class="field-label">Betrag (€)</div>
+          <input type="number" id="p-amount" placeholder="0.00" step="0.01" min="0" />
+        </div>
+        <div>
+          <div class="field-label">Datum</div>
+          <input type="date" id="p-date" />
+        </div>
+      </div>
+      <div class="form-full">
+        <div class="field-label">Kategorie</div>
+        <select id="p-cat">
+          <option>Lebensmittel</option>
+          <option>Wohnen</option>
+          <option>Mobilität</option>
+          <option>Freizeit</option>
+          <option>Gesundheit</option>
+          <option>Kleidung</option>
+          <option>Elektronik</option>
+          <option>Restaurant</option>
+          <option>Sonstiges</option>
+        </select>
+      </div>
+      <div class="form-full">
+        <div class="field-label">Notiz (optional)</div>
+        <input type="text" id="p-note" placeholder="Kurze Notiz..." />
+      </div>
+      <button class="add-btn" onclick="addPurchase()">Kauf hinzufügen</button>
+      <div class="add-msg" id="add-msg"></div>
+    </div>
+  </div>
+
+  <!-- LIST -->
+  <div id="tab-list" style="display:none;">
+    <div class="section-title">Käufe diesen Monat</div>
+    <div id="list-container"><div class="empty">Noch keine Käufe</div></div>
+  </div>
+
+  <!-- CATS -->
+  <div id="tab-cats" style="display:none;">
+    <div class="section-title">Ausgaben nach Kategorie</div>
+    <div id="cats-container"><div class="empty">Noch keine Käufe</div></div>
+  </div>
+
+  <!-- MONTHS -->
+  <div id="tab-months" style="display:none;">
+    <div class="section-title">Monatliche Übersicht</div>
+    <div id="months-container"><div class="empty">Noch keine Daten</div></div>
+  </div>
+
+</div>
+
+<script>
+const CAT_COLORS = {
+  'Lebensmittel':'#4ade80','Wohnen':'#60a5fa','Mobilität':'#fbbf24',
+  'Freizeit':'#f472b6','Gesundheit':'#f87171','Kleidung':'#a78bfa',
+  'Elektronik':'#34d399','Restaurant':'#fb923c','Sonstiges':'#94a3b8'
+};
+const MONTHS_DE = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+
+let state = { purchases: [], budgets: {} };
+let viewYear, viewMonth;
+
+function init() {
+  const now = new Date();
+  viewYear = now.getFullYear();
+  viewMonth = now.getMonth();
+  try { const s = localStorage.getItem('ft_v2'); if(s) state = JSON.parse(s); } catch(e){}
+  document.getElementById('p-date').value = now.toISOString().split('T')[0];
+  loadBudgetInput();
+  refresh();
+}
+
+function save() { try { localStorage.setItem('ft_v2', JSON.stringify(state)); } catch(e){} }
+
+function fmt(n) {
+  const abs = Math.abs(n);
+  const str = abs.toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2});
+  return (n < 0 ? '-' : '') + '€' + str;
+}
+
+function monthKey(y, m) { return y + '-' + String(m+1).padStart(2,'0'); }
+function getMonthKey(dateStr) { return dateStr ? dateStr.substring(0,7) : ''; }
+
+function changeMonth(dir) {
+  if(dir === 0) { const n = new Date(); viewYear=n.getFullYear(); viewMonth=n.getMonth(); }
+  else { viewMonth += dir; if(viewMonth>11){viewMonth=0;viewYear++;} if(viewMonth<0){viewMonth=11;viewYear--;} }
+  loadBudgetInput();
+  refresh();
+}
+
+function loadBudgetInput() {
+  const k = monthKey(viewYear, viewMonth);
+  document.getElementById('budget-input').value = state.budgets[k] || '';
+}
+
+function onBudgetInput() { refreshOverview(); }
+
+function saveBudget() {
+  const k = monthKey(viewYear, viewMonth);
+  const v = parseFloat(document.getElementById('budget-input').value) || 0;
+  state.budgets[k] = v;
+  save();
+  const el = document.getElementById('budget-saved');
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1500);
+  refresh();
+}
+
+function getBudget() { return parseFloat(document.getElementById('budget-input').value) || state.budgets[monthKey(viewYear,viewMonth)] || 0; }
+
+function getMonthPurchases(y, m) {
+  const k = monthKey(y, m);
+  return state.purchases.filter(p => getMonthKey(p.date) === k);
+}
+
+function refreshOverview() {
+  const ps = getMonthPurchases(viewYear, viewMonth);
+  const spent = ps.reduce((s,p)=>s+p.amount,0);
+  const budget = getBudget();
+  const rem = budget - spent;
+  const pct = budget > 0 ? Math.min(spent/budget*100, 100) : 0;
+
+  document.getElementById('month-display').textContent = MONTHS_DE[viewMonth] + ' ' + viewYear;
+  document.getElementById('s-spent').textContent = fmt(spent);
+  const remEl = document.getElementById('s-rem');
+  remEl.textContent = fmt(rem);
+  remEl.className = 'stat-value ' + (rem < 0 ? 'red' : 'green');
+  document.getElementById('s-count').textContent = ps.length;
+
+  const fill = document.getElementById('prog-fill');
+  fill.style.width = pct.toFixed(1) + '%';
+  fill.className = 'progress-fill' + (pct >= 100 ? ' over' : '');
+  document.getElementById('prog-pct').textContent = pct.toFixed(0) + '% verbraucht';
+  document.getElementById('prog-right').textContent = rem >= 0 ? fmt(rem) + ' übrig' : fmt(Math.abs(rem)) + ' überzogen';
+}
+
+function renderList() {
+  const ps = [...getMonthPurchases(viewYear, viewMonth)].sort((a,b)=>b.date.localeCompare(a.date));
+  const el = document.getElementById('list-container');
+  if(!ps.length) { el.innerHTML = '<div class="empty">Keine Käufe diesen Monat</div>'; return; }
+  el.innerHTML = ps.map(p => `
+    <div class="purchase-item">
+      <div class="p-dot" style="background:${CAT_COLORS[p.cat]||'#94a3b8'}"></div>
+      <div class="p-info">
+        <div class="p-name">${p.name}</div>
+        <div class="p-meta">${p.cat} · ${fmtDate(p.date)}${p.note?' · '+p.note:''}</div>
+      </div>
+      <div class="p-amount">-${fmt(p.amount)}</div>
+      <button class="p-del" onclick="del(${p.id})">×</button>
+    </div>
+  `).join('');
+}
+
+function renderCats() {
+  const ps = getMonthPurchases(viewYear, viewMonth);
+  const el = document.getElementById('cats-container');
+  if(!ps.length) { el.innerHTML = '<div class="empty">Keine Käufe diesen Monat</div>'; return; }
+  const bycat = {};
+  ps.forEach(p => { bycat[p.cat] = (bycat[p.cat]||0) + p.amount; });
+  const total = ps.reduce((s,p)=>s+p.amount,0);
+  const sorted = Object.entries(bycat).sort((a,b)=>b[1]-a[1]);
+  el.innerHTML = sorted.map(([cat,amt]) => {
+    const pct = total > 0 ? (amt/total*100) : 0;
+    const c = CAT_COLORS[cat]||'#94a3b8';
+    return `<div class="cat-row">
+      <div class="cat-dot" style="background:${c}"></div>
+      <div class="cat-name">${cat}</div>
+      <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${pct.toFixed(0)}%;background:${c}"></div></div>
+      <div class="cat-amount">${fmt(amt)}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderMonths() {
+  const el = document.getElementById('months-container');
+  const bymonth = {};
+  state.purchases.forEach(p => {
+    const k = getMonthKey(p.date);
+    if(!bymonth[k]) bymonth[k] = [];
+    bymonth[k].push(p);
+  });
+  const keys = Object.keys(bymonth).sort((a,b)=>b.localeCompare(a));
+  if(!keys.length) { el.innerHTML = '<div class="empty">Noch keine Daten</div>'; return; }
+  el.innerHTML = keys.map(k => {
+    const ps = bymonth[k];
+    const spent = ps.reduce((s,p)=>s+p.amount,0);
+    const budget = state.budgets[k] || 0;
+    const rem = budget - spent;
+    const [y,m] = k.split('-');
+    const name = MONTHS_DE[parseInt(m)-1] + ' ' + y;
+    const isCur = k === monthKey(viewYear, viewMonth);
+    const bycat = {};
+    ps.forEach(p => { bycat[p.cat]=(bycat[p.cat]||0)+p.amount; });
+    const top = Object.entries(bycat).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    return `<div class="month-summary">
+      <div class="ms-header">
+        <div class="ms-name">${name}${isCur?' <span style="color:#555;font-size:10px;">· aktuell</span>':''}</div>
+        <div class="ms-total">-${fmt(spent)}</div>
+      </div>
+      <div class="ms-row">
+        <span>${ps.length} Käufe</span>
+        ${budget>0 ? `<span class="ms-badge ${rem>=0?'ok':'over'}">${rem>=0?'im Budget':'überzogen'}</span>` : ''}
+      </div>
+      ${top.length ? `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">${top.map(([c,a])=>`<span style="font-size:10px;font-family:var(--mono);color:${CAT_COLORS[c]||'#94a3b8'};">${c} ${fmt(a)}</span>`).join('')}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function refresh() {
+  refreshOverview();
+  renderList();
+  renderCats();
+  renderMonths();
+}
+
+function fmtDate(d) {
+  if(!d) return '';
+  const [y,m,day] = d.split('-');
+  return day+'.'+m+'.'+y;
+}
+
+function addPurchase() {
+  const name = document.getElementById('p-name').value.trim();
+  const amount = parseFloat(document.getElementById('p-amount').value);
+  const date = document.getElementById('p-date').value;
+  const cat = document.getElementById('p-cat').value;
+  const note = document.getElementById('p-note').value.trim();
+  const msg = document.getElementById('add-msg');
+
+  if(!name || !amount || amount<=0 || !date) {
+    msg.style.color='#f87171'; msg.textContent='Bitte alle Pflichtfelder ausfüllen.'; return;
+  }
+  state.purchases.push({id:Date.now(), name, amount, date, cat, note});
+  save();
+  document.getElementById('p-name').value='';
+  document.getElementById('p-amount').value='';
+  document.getElementById('p-note').value='';
+  msg.style.color='#4ade80';
+  msg.textContent=name+' ('+fmt(amount)+') gespeichert';
+  setTimeout(()=>msg.textContent='',2000);
+  refresh();
+}
+
+function del(id) {
+  state.purchases = state.purchases.filter(p=>p.id!==id);
+  save(); refresh();
+}
+
+function showTab(name) {
+  ['add','list','cats','months'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t===name ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach((btn,i) => {
+    btn.classList.toggle('active', ['add','list','cats','months'][i]===name);
+  });
+}
+
+init();
+</script>
+</body>
+</html>
